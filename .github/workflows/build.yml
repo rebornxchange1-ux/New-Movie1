@@ -1,0 +1,30 @@
+ame: Build film
+on:
+  workflow_dispatch:
+    inputs:
+      clips_repo:
+        description: Repo that holds release V1
+        default: rebornxchange1-ux/New-Movie1
+permissions:
+  contents: write
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLIPS_REPO: ${{ inputs.clips_repo }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install numpy pillow scipy opencv-python-headless
+          curl -fsSL -o font.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+      - name: Download clips
+        run: gh release download V1 -R "$CLIPS_REPO" -D clips -p '*.mp4' -p '*.mp3' -p '*.png'
+      - name: Render scenes and join
+        run: python make_film.py film.txt clips The_Reborn_Code.mp4
+      - name: Save to Releases
+        run: gh release create "film-${{ github.run_number }}" The_Reborn_Code.mp4 -R "$GITHUB_REPOSITORY" --title "Film build ${{ github.run_number }}" --notes "Built from film.txt"
